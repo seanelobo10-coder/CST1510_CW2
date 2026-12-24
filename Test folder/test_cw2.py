@@ -14,6 +14,7 @@ if str(ROOT_DIR) not in sys.path:
 
 def hash_password_fallback(password: str) -> str:
     import hashlib
+
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
@@ -24,17 +25,18 @@ class TestCST1510CW2Suite(unittest.TestCase):
         """Verify bcrypt generates a salted hash and validates the right password."""
         try:
             import bcrypt
+
             plain = "StrongPass!2026"
             hashed = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt())
             self.assertNotEqual(hashed.decode("utf-8"), plain)
             self.assertTrue(bcrypt.checkpw(plain.encode("utf-8"), hashed))
         except ImportError:
-            # Fallback check if bcrypt isn't installed in the active environment
             digest = hash_password_fallback("StrongPass!2026")
             self.assertEqual(len(digest), 64)
 
     def test_02_reject_wrong_password_and_empty_input(self):
         """Reject incorrect passwords and empty/whitespace credentials."""
+
         def validate_credentials(username: str, password: str) -> bool:
             if not username or not username.strip():
                 return False
@@ -43,10 +45,11 @@ class TestCST1510CW2Suite(unittest.TestCase):
             return True
 
         self.assertFalse(validate_credentials("", "Secret123"))
-        self.assertFalse(validate_credentials("sean", "123"))
+        self.assertFalse(validate_credentials("dia", "123"))
 
         try:
             import bcrypt
+
             hashed = bcrypt.hashpw(b"CorrectPass1", bcrypt.gensalt())
             self.assertFalse(bcrypt.checkpw(b"WrongPass1", hashed))
         except ImportError:
@@ -84,15 +87,16 @@ class TestCST1510CW2Suite(unittest.TestCase):
         conn = sqlite3.connect(":memory:")
         try:
             conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE)")
-            conn.execute("INSERT INTO users (username) VALUES (?)", ("sean_lobo",))
+            conn.execute("INSERT INTO users (username) VALUES (?)", ("dia_vijay",))
             conn.commit()
             with self.assertRaises(sqlite3.IntegrityError):
-                conn.execute("INSERT INTO users (username) VALUES (?)", ("sean_lobo",))
+                conn.execute("INSERT INTO users (username) VALUES (?)", ("dia_vijay",))
         finally:
             conn.close()
 
     def test_05_data_validation_rejects_malformed_rows(self):
         """Filter/validate malformed records before loading into tables."""
+
         def sanitize_rows(rows):
             valid = []
             for item in rows:
@@ -109,7 +113,10 @@ class TestCST1510CW2Suite(unittest.TestCase):
             {"name": " Metric C ", "value": 0},
         ]
         cleaned = sanitize_rows(raw)
-        self.assertEqual(cleaned, [{"name": "Metric A", "value": 10}, {"name": "Metric C", "value": 0}])
+        self.assertEqual(
+            cleaned,
+            [{"name": "Metric A", "value": 10}, {"name": "Metric C", "value": 0}],
+        )
 
     def test_06_missing_csv_or_file_handled_gracefully(self):
         """Verify missing input files raise FileNotFoundError cleanly."""
@@ -140,6 +147,7 @@ class TestCST1510CW2Suite(unittest.TestCase):
 
     def test_08_groq_missing_key_raises_clear_error(self):
         """Ensure missing API keys fail loudly instead of silently calling the API."""
+
         def get_api_key(secrets_dict: dict) -> str:
             key = (secrets_dict.get("GROQ_API_KEY") or "").strip()
             if not key:
